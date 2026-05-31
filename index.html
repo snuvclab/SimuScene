@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!-- ============================================================
+     SimuScene project page  (base: snuvclab/gtu template)
+     Flow: teaser -> abstract -> method overview -> results -> applications (tabbed)
+     TODO markers show where real content/media must be filled in.
+     ============================================================ -->
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimuScene</title>
+
+    <link href="./project_style.css" type="text/css" rel="stylesheet">
+    <link href="./css/carousel.css" type="text/css" rel="stylesheet">
+
+    <!-- TODO(meta): fill og: tags for nice link previews before publishing -->
+    <!-- <meta property="og:type" content="website">
+    <meta property="og:title" content="SimuScene">
+    <meta property="og:description" content="Simulation-Ready Compositional 3D Scene Reconstruction from a Single Image">
+    <meta property="og:image" content="./files/teaser.png"> -->
+</head>
+
+<body>
+    <main class="page-content">
+        <div class="home-wrapper">
+
+            <!-- ============ HEADER ============ -->
+            <div class="paper-info-wrapper">
+                <div class="title-wrapper">
+                    <p id="title">
+                        SimuScene: Simulation-Ready Compositional
+                        <br/>
+                        3D Scene Reconstruction from a Single Image
+                    </p>
+                </div>
+
+                <div class="author-wrapper">
+                    <span class="author"><a href="https://sulwon-0516.github.io/" target="_blank" rel="noopener">Inhee Lee</a><sup>*</sup>,</span>
+                    <span class="author"><a href="https://tlb-miss.github.io/" target="_blank" rel="noopener">Sangwon Baik</a><sup>*</sup>,</span>
+                    <span class="author"><a href="https://junesjukim.github.io/" target="_blank" rel="noopener">Sungjoo Kim</a>,</span>
+                    <span class="author"><a href="https://www.sshowbiz.xyz/" target="_blank" rel="noopener">Hyeonwoo Kim</a>,</span>
+                    <span class="author"><a href="https://hyunsoocha.github.io/" target="_blank" rel="noopener">Hyunsoo Cha</a>,</span>
+                    <span class="author"><a href="https://jhugestar.github.io/" target="_blank" rel="noopener">Hanbyul Joo</a><sup>&dagger;</sup></span>
+                    <p id="eq-contrib"><sup>*</sup> Equal contribution&nbsp;&nbsp;&middot;&nbsp;&nbsp;<sup>&dagger;</sup> Corresponding author</p>
+                    <p id="aff">
+                        Seoul National University
+                    </p>
+                </div>
+
+                <div class="pub-source-wrapper">
+                    <span class="venue-tag">Preprint</span>
+                </div>
+            </div>
+
+            <!-- ============ LINKS ============ -->
+            <!-- No URLs yet -> disabled "Coming soon" buttons. Add href + remove .disabled when ready. -->
+            <div class="links-row">
+                <a class="disabled" href="#" title="Coming soon">
+                    <button class="link-button disabled">  Paper  </button>
+                </a>
+                <a class="disabled" href="#" title="Coming soon">
+                    <button class="link-button disabled">  arXiv  </button>
+                </a>
+                <a href="https://github.com/snuvclab/SimuScene" target="_blank" rel="noopener">
+                    <button class="link-button">  Code  </button>
+                </a>
+            </div>
+
+            <!-- ============ (1) TEASER ============ -->
+            <div class="single-section-wrapper">
+                <div class="teaser-image-wrapper">
+                    <img id="profile" src="./files/teaser.jpg" alt="SimuScene teaser">
+                </div>
+                <div class="teaser-caption">
+                    <p>
+                        <b>SimuScene</b> reconstructs simulation-ready compositional 3D scenes from a single image,
+                        using physics simulation in the loop to correct object shape and pose.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ============ (2) ABSTRACT ============ -->
+            <div class="section-wrapper tint tint-abstract">
+                <div class="section-title" id="abstract">ABSTRACT</div>
+                <div class="section-content">
+                    <p id="abstract">
+                        Reconstructing interactive, simulation-ready 3D scenes from a single image is a critical
+                        bottleneck for robotic manipulation. While recent single-image lifters recover plausible
+                        per-object shapes, composing them yields scenes that collapse under physical simulation due to
+                        interpenetrating, hovering, or sinking objects. Existing physics-aware methods address this
+                        strictly as a post-hoc layout correction, leaving the underlying geometric errors unresolved.
+                        To address this, we introduce <b>SimuScene</b>, a compositional 3D reconstruction pipeline that
+                        puts physics in the loop of shape and layout estimation. Rather than using physics merely for
+                        layout cleanup, we utilize the physics engine as a diagnostic measurement tool during the
+                        generative process itself. By diagnostically simulating reconstructed objects under gravity, we
+                        convert penetration and support failures into quantitative correction signals that drive
+                        gravity-axis stretching and amodal shape resampling. This physics-informed feedback loop
+                        mitigates accumulated reconstruction errors and produces a stable, simulation-ready compositional
+                        3D scene. Extensive experiments demonstrate state-of-the-art performance on physical stability
+                        and geometric alignment benchmarks. We further highlight SimuScene's utility by deploying
+                        reconstructed environments in humanoid control and robot-arm manipulation tasks.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ============ (3) METHOD OVERVIEW ============ -->
+            <!-- METHOD stays white: the figure/process renders are on white backgrounds. -->
+            <div class="section-wrapper">
+                <div class="section-title" id="method-title">METHOD</div>
+                <div class="section-content">
+                    <div class="method-figure">
+                        <img src="./files/method.jpg" alt="SimuScene pipeline overview">
+                    </div>
+                    <div class="method-caption">
+                        <p>
+                            From a single input image <i>I</i>, we decompose the scene into a base structure mesh and
+                            per-object initial meshes via foundation priors. The result is a physically plausible 3D
+                            scene directly usable in a physics simulator.
+                        </p>
+                    </div>
+
+                    <!-- Examples: how the problem gets solved, shown step by step.
+                         Sequential per-object reconstruction (steps 1,3,5,6), lazy-loaded on scroll. -->
+                    <div class="examples-block">
+                        <h3 class="examples-title" id="examples">Examples</h3>
+                        <p class="results-caption">
+                            Each object enters a sequential per-object cycle of pose initialization, diagnostic physics
+                            simulation, and shape correction; the simulation acts as a diagnostic loop whose displacement
+                            signal drives the shape correction, and each completed object is frozen as a static collider
+                            before the next is introduced.
+                        </p>
+                        <div class="process-grid">
+                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_1.mp4" preload="none" loop muted playsinline></video></div></div>
+                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_2.mp4" preload="none" loop muted playsinline></video></div></div>
+                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_3.mp4" preload="none" loop muted playsinline></video></div></div>
+                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_4.mp4" preload="none" loop muted playsinline></video></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ (4) RESULTS ============ -->
+            <!-- Slot-style carousel: one slide = one scene; «  N / total  » to move left/right.
+                 Each .cmp-grid is a flex row; columns flex to equal width. Set --ar on the
+                 row to the scene's video aspect (W / H) so clips show at native ratio (no
+                 letterbox); default is square. "(our bg)" cells carry .cmp-cell--ourbg and
+                 auto-hide below 1024px. Media use data-src (+preload=none) for lazy loading. -->
+            <div class="section-wrapper tint tint-results">
+                <div class="section-title" id="results-title">RESULTS</div>
+                <div class="section-content">
+                    <p class="results-caption">
+                        All scenes are visualized <b>after gravity-driven physics simulation</b>. Baselines collapse or
+                        stay artificially stuck mid-air; SimuScene stays physically stable and input-aligned.
+                    </p>
+
+                    <!-- One slot-style carousel. Pick scenes (any dataset); each .slide is one scene.
+                         Duplicate a .slide block per chosen scene; the counter updates automatically.
+                         cols-N on .cmp-grid sets how many methods are shown side by side (cols-2 .. cols-7).
+
+                         LAZY LOADING: media use  data-src (not src) + preload="none"  so only the
+                         visible slide downloads (carousel.js loads current + next slide). Cells follow
+                         files/results/sc<NN>_{input.jpg,sam3d,3dregen,gen3dsr,ours}.mp4 .
+                         (no autoplay attribute — carousel.js plays the active slide for you) -->
+                    <div class="carousel" tabindex="0">
+                        <div class="carousel-viewport">
+                            <div class="slides">
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc06_input.jpg" alt="Input scene 06"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc06_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc06_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc06_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc06_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc06_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc06_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc01_input.jpg" alt="Input scene 01"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc01_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc01_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc01_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc01_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc01_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc01_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc02_input.jpg" alt="Input scene 02"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc02_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc02_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc02_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc02_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc02_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc02_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid" style="--ar: 768 / 1024">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc03_input.jpg" alt="Input scene 03"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc03_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc03_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc03_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc03_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc03_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc03_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc04_input.jpg" alt="Input scene 04"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc04_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc04_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc04_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc04_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc04_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc04_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc05_input.jpg" alt="Input scene 05"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc05_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc05_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc05_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc05_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc05_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc05_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid" style="--ar: 1024 / 572">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc07_input.jpg" alt="Input scene 07"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc07_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc07_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc07_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc07_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc07_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc07_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc08_input.jpg" alt="Input scene 08"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc08_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc08_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc08_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc08_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc08_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc08_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid" style="--ar: 1024 / 560">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc09_input.jpg" alt="Input scene 09"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc09_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc09_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc09_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc09_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc09_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc09_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc10_input.jpg" alt="Input scene 10"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc10_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc10_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc10_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc10_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc10_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc10_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc11_input.jpg" alt="Input scene 11"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc11_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc11_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc11_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc11_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc11_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc11_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc12_input.jpg" alt="Input scene 12"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc12_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc12_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc12_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc12_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc12_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc12_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/results/sc15_input.jpg" alt="Input scene 15"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">SAM3D</div><div class="cmp-media"><video data-src="./files/results/sc15_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">3D-Re-Gen</div><div class="cmp-media"><video data-src="./files/results/sc15_3dregen.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">3D-Re-Gen (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc15_3dregen_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Gen3DSR</div><div class="cmp-media"><video data-src="./files/results/sc15_gen3dsr.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell cmp-cell--ourbg"><div class="cmp-label">Gen3DSR (our bg)</div><div class="cmp-media"><video data-src="./files/results/sc15_gen3dsr_ourbg.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/results/sc15_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                        <div class="carousel-extra">
+                            <!-- Appears only when the (our bg) columns are auto-hidden (<=1024px). -->
+                            <button type="button" class="ourbg-toggle">Show all baselines (w/ our bg)</button>
+                        </div>
+                        <div class="carousel-nav">
+                            <button class="control prev-slide" aria-label="Previous scene">&laquo;</button>
+                            <button class="control next-slide" aria-label="Next scene">&raquo;</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ (5) APPLICATIONS ============ -->
+            <!-- Tabbed: Character Control / Robotic Manipulation. Tab JS (carousel.js) shows one
+                 panel at a time and lazy-loads that panel's media. App cells mix aspect ratios,
+                 so each .cmp-media sets its own aspect-ratio inline (not a shared --ar). -->
+            <div class="section-wrapper tint tint-apps">
+                <div class="section-title" id="applications-title">APPLICATIONS</div>
+                <div class="section-content">
+                    <div class="tabs">
+                        <div class="tab-bar">
+                            <button class="tab-btn active" data-tab="cc">Character Control</button>
+                            <button class="tab-btn" data-tab="rm">Robotic Manipulation</button>
+                        </div>
+
+                        <!-- (a) Physics-based Character Control.
+                             Each cell's flex-grow = its aspect ratio (W/H), so column widths are
+                             proportional to aspect => every cell in a row ends up the SAME height,
+                             with no black letterbox. cc rows are capped narrower so they don't dominate. -->
+                        <div class="tab-panel active" data-tab="cc">
+                            <p class="results-caption">
+                                Our object-complete, physics-stable scenes provide assets for physics-based humanoid
+                                character control, enabling dexterous human&ndash;object interaction.
+                            </p>
+                            <div class="app-scene">
+                                <div class="scene-caption">&ldquo;Put apple in the basket&rdquo;</div>
+                                <div class="cmp-grid cmp-grid--apps" style="max-width: 480px">
+                                    <div class="cmp-cell" style="flex-grow: 1"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 900 / 900"><img data-src="./files/apps/cc_apple_input.jpg" alt="Input apple"></div></div>
+                                    <div class="cmp-cell ours" style="flex-grow: 1.361"><div class="cmp-label">Ours</div><div class="cmp-media" style="aspect-ratio: 3136 / 2304"><video data-src="./files/apps/cc_apple_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                </div>
+                            </div>
+                            <div class="app-scene">
+                                <div class="scene-caption">&ldquo;Lift the kettlebell&rdquo;</div>
+                                <div class="cmp-grid cmp-grid--apps" style="max-width: 480px">
+                                    <div class="cmp-cell" style="flex-grow: 1"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 900 / 900"><img data-src="./files/apps/cc_kettle_input.jpg" alt="Input kettle"></div></div>
+                                    <div class="cmp-cell ours" style="flex-grow: 1.361"><div class="cmp-label">Ours</div><div class="cmp-media" style="aspect-ratio: 3136 / 2304"><video data-src="./files/apps/cc_kettle_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- (b) Cluttered Robotic Manipulation -->
+                        <div class="tab-panel" data-tab="rm">
+                            <p class="results-caption">
+                                Our image-aligned, object-complete reconstructions serve as a controllable test bed for
+                                text-guided cluttered robot-arm manipulation.
+                            </p>
+                            <!-- Robotic rows are uniform: every cell shares the video aspect (16:9) via
+                                 --ar, so columns are equal. The Input photo is center-cropped to fit
+                                 (object-fit: cover) instead of letterboxing. -->
+                            <div class="app-scene">
+                                <div class="scene-caption">Scene 1</div>
+                                <div class="cmp-grid cmp-grid--apps" style="--ar: 1280 / 720">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/apps/rm_s1_input.jpg" alt="Input scene 1"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Naive (SAM3D)</div><div class="cmp-media"><video data-src="./files/apps/rm_s1_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/apps/rm_s1_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                </div>
+                            </div>
+                            <div class="app-scene">
+                                <div class="scene-caption">Scene 2</div>
+                                <div class="cmp-grid cmp-grid--apps" style="--ar: 1280 / 720">
+                                    <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/apps/rm_s2_input.jpg" alt="Input scene 2"></div></div>
+                                    <div class="cmp-cell"><div class="cmp-label">Naive (SAM3D)</div><div class="cmp-media"><video data-src="./files/apps/rm_s2_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/apps/rm_s2_ours.mp4" preload="none" loop muted playsinline></video></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ BIBTEX ============ -->
+            <div class="section-wrapper" id="bibtex">
+                <div class="section-title">BIBTEX</div>
+                <div class="section-content">
+                    <pre><code>@misc{simuscene2026,
+    title         = {Simulation-Ready Compositional 3D Scene Reconstruction from a Single Image},
+    author        = {Inhee Lee and Sangwon Baik and Sungjoo Kim and Hyeonwoo Kim and Hyunsoo Cha and Hanbyul Joo},
+    year          = {2026},
+    eprint        = {TODO: arXiv id},
+    archivePrefix = {arXiv},
+    primaryClass  = {cs.CV}
+}</code></pre>
+                </div>
+            </div>
+
+            <!-- ============ ACKNOWLEDGEMENTS ============ -->
+            <div class="section-wrapper">
+                <div class="section-title" id="acknowledgements">ACK.</div>
+                <div class="section-content">
+                    <p id="ack">
+                        <!-- TODO(ack): funding / acknowledgements text -->
+                        TODO: acknowledgements.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-wrapper">
+            <div class="footer">
+                <div class="footer-col">
+                    <ul class="footer-list">
+                        <li class="footer-ui">CONTACT</li>
+                        <p style="margin:10px 0 1px 0; font-size: 15px;">If you have any questions, please contact:</p>
+                        <li>
+                            <!-- TODO(contact): update contact email -->
+                            <a class="u-email" href="mailto:ininin0516@snu.ac.kr">ininin0516 (at) snu (dot) ac (dot) kr</a>
+                        </li>
+                    </ul>
+                </div>
+                <div class="footer-col" style="float: right;">
+                    <ul class="footer-list">
+                        <li class="footer-ui">INFO</li>
+                        <p style="margin:10px 0 0 0; font-size: 15px;">Latest update: 2026</p>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://use.fontawesome.com/releases/v6.0.0/js/all.js"></script>
+    <script src="./js/carousel.js"></script>
+</body>
+
+</html>
