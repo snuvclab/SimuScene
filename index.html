@@ -115,7 +115,7 @@
                     </div>
                     <div class="method-caption">
                         <p>
-                            From a single input image <i>I</i>, we decompose the scene into a base structure mesh and
+                            From a single input image, we decompose the scene into a base structure mesh and
                             per-object initial meshes via foundation priors. The result is a physically plausible 3D
                             scene directly usable in a physics simulator.
                         </p>
@@ -128,14 +128,75 @@
                         <p class="results-caption">
                             Each object enters a sequential per-object cycle of pose initialization, diagnostic physics
                             simulation, and shape correction; the simulation acts as a diagnostic loop whose displacement
-                            signal drives the shape correction, and each completed object is frozen as a static collider
-                            before the next is introduced.
+                            signal drives the shape correction.
                         </p>
-                        <div class="process-grid">
-                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_1.mp4" preload="none" loop muted playsinline></video></div></div>
-                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_2.mp4" preload="none" loop muted playsinline></video></div></div>
-                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_3.mp4" preload="none" loop muted playsinline></video></div></div>
-                            <div class="process-cell"><div class="cmp-media"><video data-src="./files/process/process_4.mp4" preload="none" loop muted playsinline></video></div></div>
+                        <!-- Input -> Progress slot carousel (cycles like the results below). -->
+                        <div class="carousel" tabindex="0">
+                            <div class="carousel-viewport">
+                                <div class="slides">
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.0"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><img data-src="./files/sequence/2604_jointset_reseg__complex0_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.0"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><video data-src="./files/sequence/2604_jointset_reseg__complex0_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.0"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><img data-src="./files/sequence/260428__0017_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.0"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><video data-src="./files/sequence/260428__0017_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.0"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><img data-src="./files/sequence/260428__0020_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.0"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><video data-src="./files/sequence/260428__0020_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.0"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><img data-src="./files/sequence/260428__0033_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.0"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><video data-src="./files/sequence/260428__0033_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.499"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1280 / 854"><img data-src="./files/sequence/260428__0048_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.497"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 684"><video data-src="./files/sequence/260428__0048_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.499"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1280 / 854"><img data-src="./files/sequence/260428__0053_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.497"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 684"><video data-src="./files/sequence/260428__0053_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.54"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1183 / 768"><img data-src="./files/sequence/inbox_monitor_occluded1__var_000_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.79"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 572"><video data-src="./files/sequence/inbox_monitor_occluded1__var_000_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                <div class="slide">
+                                    <div class="cmp-grid cmp-grid--apps">
+                                        <div class="cmp-cell" style="flex-grow: 1.162"><div class="cmp-label">Input</div><div class="cmp-media" style="aspect-ratio: 1024 / 881"><img data-src="./files/sequence/prompt_04806487__var_001_input.jpg" alt="Input"></div></div>
+                                        <div class="cmp-cell ours" style="flex-grow: 1.0"><div class="cmp-label">Progress</div><div class="cmp-media" style="aspect-ratio: 1024 / 1024"><video data-src="./files/sequence/prompt_04806487__var_001_progress.mp4" preload="none" loop muted playsinline></video></div></div>
+                                    </div>
+                                </div>
+
+                                </div>
+                            </div>
+                            <div class="carousel-nav">
+                                <button class="control prev-slide" aria-label="Previous example">&laquo;</button>
+                                <button class="control next-slide" aria-label="Next example">&raquo;</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -152,7 +213,7 @@
                 <div class="section-content">
                     <p class="results-caption">
                         All scenes are visualized <b>after gravity-driven physics simulation</b>. Baselines collapse or
-                        stay artificially stuck mid-air; SimuScene stays physically stable and input-aligned.
+                        stay artificially stuck mid-air, while SimuScene stays physically stable and input-aligned.
                     </p>
 
                     <!-- One slot-style carousel. Pick scenes (any dataset); each .slide is one scene.
@@ -326,8 +387,13 @@
                             </div>
                         </div>
                         <div class="carousel-extra">
-                            <!-- Appears only when the (our bg) columns are auto-hidden (<=1024px). -->
+                            <!-- Toggle appears only when the (our bg) columns are auto-hidden (<=1024px).
+                                 The note shows only while those columns are visible (toggled on, or wide screen). -->
                             <button type="button" class="ourbg-toggle">Show all baselines (w/ our bg)</button>
+                            <p class="ourbg-note">
+                                For scenes where a baseline's own walls/floor fail, we apply our plane extraction logic
+                                to recover the floor and compare every method on equal condition.
+                            </p>
                         </div>
                         <div class="carousel-nav">
                             <button class="control prev-slide" aria-label="Previous scene">&laquo;</button>
@@ -356,7 +422,7 @@
                              with no black letterbox. cc rows are capped narrower so they don't dominate. -->
                         <div class="tab-panel active" data-tab="cc">
                             <p class="results-caption">
-                                Our object-complete, physics-stable scenes provide assets for physics-based humanoid
+                                Our object-complete, simulation-ready scenes provide assets for physics-based humanoid
                                 character control, enabling dexterous human&ndash;object interaction.
                             </p>
                             <div class="app-scene">
@@ -378,15 +444,15 @@
                         <!-- (b) Cluttered Robotic Manipulation -->
                         <div class="tab-panel" data-tab="rm">
                             <p class="results-caption">
-                                Our image-aligned, object-complete reconstructions serve as a controllable test bed for
+                                Our simulation-ready, input-aligned reconstructions serve as a controllable test bed for
                                 text-guided cluttered robot-arm manipulation.
                             </p>
-                            <!-- Robotic rows are uniform: every cell shares the video aspect (16:9) via
-                                 --ar, so columns are equal. The Input photo is center-cropped to fit
-                                 (object-fit: cover) instead of letterboxing. -->
+                            <!-- Robotic rows are uniform SQUARE (--ar 1/1): the 16:9 videos and the
+                                 wide Scene-1 input are center-cropped left/right (object-fit: cover),
+                                 while Scene 2's already-square input stays uncropped. -->
                             <div class="app-scene">
                                 <div class="scene-caption">Scene 1</div>
-                                <div class="cmp-grid cmp-grid--apps" style="--ar: 1280 / 720">
+                                <div class="cmp-grid cmp-grid--apps" style="--ar: 1 / 1">
                                     <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/apps/rm_s1_input.jpg" alt="Input scene 1"></div></div>
                                     <div class="cmp-cell"><div class="cmp-label">Naive (SAM3D)</div><div class="cmp-media"><video data-src="./files/apps/rm_s1_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
                                     <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/apps/rm_s1_ours.mp4" preload="none" loop muted playsinline></video></div></div>
@@ -394,7 +460,7 @@
                             </div>
                             <div class="app-scene">
                                 <div class="scene-caption">Scene 2</div>
-                                <div class="cmp-grid cmp-grid--apps" style="--ar: 1280 / 720">
+                                <div class="cmp-grid cmp-grid--apps" style="--ar: 1 / 1">
                                     <div class="cmp-cell"><div class="cmp-label">Input</div><div class="cmp-media"><img data-src="./files/apps/rm_s2_input.jpg" alt="Input scene 2"></div></div>
                                     <div class="cmp-cell"><div class="cmp-label">Naive (SAM3D)</div><div class="cmp-media"><video data-src="./files/apps/rm_s2_sam3d.mp4" preload="none" loop muted playsinline></video></div></div>
                                     <div class="cmp-cell ours"><div class="cmp-label">Ours</div><div class="cmp-media"><video data-src="./files/apps/rm_s2_ours.mp4" preload="none" loop muted playsinline></video></div></div>
@@ -410,7 +476,7 @@
                 <div class="section-title">BIBTEX</div>
                 <div class="section-content">
                     <pre><code>@misc{simuscene2026,
-    title         = {Simulation-Ready Compositional 3D Scene Reconstruction from a Single Image},
+    title         = {SimuScene: Simulation-Ready Compositional 3D Scene Reconstruction from a Single Image},
     author        = {Inhee Lee and Sangwon Baik and Sungjoo Kim and Hyeonwoo Kim and Hyunsoo Cha and Hanbyul Joo},
     year          = {2026},
     eprint        = {TODO: arXiv id},
@@ -425,8 +491,7 @@
                 <div class="section-title" id="acknowledgements">ACK.</div>
                 <div class="section-content">
                     <p id="ack">
-                        <!-- TODO(ack): funding / acknowledgements text -->
-                        TODO: acknowledgements.
+                        TBU.
                     </p>
                 </div>
             </div>
@@ -450,7 +515,7 @@
                 <div class="footer-col" style="float: right;">
                     <ul class="footer-list">
                         <li class="footer-ui">INFO</li>
-                        <p style="margin:10px 0 0 0; font-size: 15px;">Latest update: 2026</p>
+                        <p style="margin:10px 0 0 0; font-size: 15px;">Latest update: 26 Jul 01</p>
                     </ul>
                 </div>
             </div>

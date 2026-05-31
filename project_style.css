@@ -291,7 +291,7 @@ video {
 .teaser-caption{
     /* padding: 10px 15px 0; */
     text-align: justify;
-    font-size: 14.5px;
+    font-size: 18px;
     font-weight: 500;
     color: #000000;
     line-height: 1.5;
@@ -306,9 +306,9 @@ video {
 .links-row {
     display: flex;
     justify-content: center;
-    gap: 18px;
+    gap: 19px;
     margin-top: 0.9em;
-    margin-bottom: 0.3em; 
+    margin-bottom: 0.3em;
 }
 
 
@@ -332,7 +332,7 @@ video {
     margin-block-end: 1em;
     margin-inline-start: 0px;
     margin-inline-end: 0px;
-    font-size: 15px;
+    font-size: 18px;
     color: #1e1e21;
     font-family: NSRegular;
     font-weight: 500;
@@ -343,17 +343,16 @@ video {
 
 .section-content #ack {
     display: block;
-    margin-block-start: 1em;
-    margin-block-end: 1em;
-    margin-inline-start: 0px;
-    margin-inline-end: 0px;
-    font-size: 15px;
+    font-size: 18px;
     color: #1e1e21;
     font-family: NSRegular;
     font-weight: 500;
-    /* line-height: 1.5; */
-    margin-top: 0px; margin-bottom: 0px; padding-top:4px; line-height: 1.6;
-
+    line-height: 1.6;
+    /* boxed panel, like the BibTeX block */
+    background: #eee;
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin: 0;
 }
 
 .title-wrapper #title {
@@ -477,12 +476,7 @@ pre {
 
 /* Venue tag under the authors (e.g. "NeurIPS 2026") */
 .pub-source-wrapper .venue-tag {
-    display: inline-block;
-    border: 1px solid #2c4a8a;
     color: #2c4a8a;
-    border-radius: 999px;
-    padding: 2px 14px;
-    font-size: 15px;
     font-weight: 700;
     letter-spacing: 0.5px;
 }
@@ -505,7 +499,7 @@ pre {
 .results-caption {
     text-align: center;
     color: #000;
-    font-size: 15px;
+    font-size: 18px;
     line-height: 1.6;
     margin: 10px auto 4px;   /* centered, not full width */
     max-width: 760px;
@@ -589,7 +583,7 @@ pre {
     flex-wrap: wrap;
     gap: 8px;
     justify-content: center;
-    align-items: flex-start;  /* cells size to their own media height (apps mix aspects) */
+    align-items: center;  /* center cells (various aspect ratios align nicely) */
 }
 .cmp-cell {
     flex: 1 1 0;
@@ -605,7 +599,7 @@ pre {
     border: 2.5px solid #c79a2b; /* gold highlight for "Ours" */
 }
 .cmp-cell .cmp-label {
-    font-size: 12px;
+    font-size: 13px;
     padding: 5px 6px;
     min-height: 2.6em;            /* fixed so 1- and 2-line labels keep media tops aligned */
     display: flex;
@@ -708,7 +702,7 @@ pre {
    ============================================================ */
 .section-title {
     text-align: center;
-    font-size: 18px;
+    font-size: 21px;
     font-weight: 700;
     color: #464646;
     letter-spacing: 1px;
@@ -731,10 +725,11 @@ pre {
     box-shadow: 0 0 0 100vmax var(--band);
     clip-path: inset(0 -100vmax);   /* extend horizontally, clip top/bottom to the section */
 }
-.section-wrapper.tint-abstract { --band: #f2f6fc; } /* cool blue   */
-.section-wrapper.tint-method   { --band: #f7f7f9; } /* soft gray   */
-.section-wrapper.tint-results  { --band: #fbf7f0; } /* warm cream  */
-.section-wrapper.tint-apps     { --band: #f1f8f3; } /* soft green  */
+/* Neutral gray bands; Applications gets a very soft orange accent. */
+.section-wrapper.tint-abstract { --band: #f4f5f7; } /* gray */
+.section-wrapper.tint-method   { --band: #f4f5f7; } /* gray */
+.section-wrapper.tint-results  { --band: #f4f5f7; } /* gray */
+.section-wrapper.tint-apps     { --band: #fdf8f1; } /* very soft orange */
 
 @media screen and (max-width: 600px) {
     .section-wrapper.tint { padding: 24px 0 26px; }
@@ -766,6 +761,21 @@ pre {
 /* When opted in, force the hidden columns back even on narrow screens. */
 .carousel.show-ourbg .cmp-cell--ourbg { display: flex; }
 
+/* Explanation for the (our bg) columns — only visible while those columns are
+   shown (toggled on, or auto-shown on wide screens). */
+.ourbg-note {
+    display: none;
+    max-width: 700px;
+    margin: 10px auto 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #57606a;
+}
+.carousel.show-ourbg .ourbg-note { display: block; }
+@media screen and (min-width: 1025px) {
+    .ourbg-note { display: block; }
+}
+
 /* ---- "Examples" block under METHOD (slightly separated, shows the solving process) ---- */
 .examples-block {
     margin-top: 30px;
@@ -774,10 +784,12 @@ pre {
 }
 .examples-title {
     text-align: center;
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
     color: #464646;   /* same gray as the section titles (was too strong in blue) */
     letter-spacing: 0.5px;
     text-transform: capitalize;
     margin: 0 0 8px;
 }
+/* Keep the Examples carousel compact — closer in size to the Results thumbnails. */
+.examples-block .cmp-grid--apps { max-width: 420px; }

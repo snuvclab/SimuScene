@@ -21,6 +21,11 @@
   flex: 0 0 100%;
   min-width: 100%;
   box-sizing: border-box;
+  /* center content vertically: slides have different aspect ratios, so shorter
+     (wide) slides sit centered in the row instead of sticking to the top. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Navigation bar (below the media, never covers content) */

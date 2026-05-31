@@ -1,17 +1,20 @@
 // ============================================================
-// Lazy-loading carousel + on-scroll video loader.
+// Infinite (seamless) slot carousel + lazy media loading.
 //
-// Videos must use  data-src  (NOT src) and  preload="none"  so the browser
-// downloads NOTHING up front. We attach the real src only when a clip is
-// actually about to be shown:
-//   - inside a .carousel : only the current slide (and a 1-slide prefetch ahead)
-//   - elsewhere on page  : when it scrolls into view (IntersectionObserver)
-// This keeps the page from pulling every video at once.
+// - Pressing next at the last slide keeps moving RIGHT into the first slide
+//   (and prev keeps moving LEFT) via cloned edge slides — no backward jump.
+// - Videos use  data-src + preload="none"  so only the visible slide (and its
+//   immediate neighbours) download.
+// - All videos play at 2x speed.
 // ============================================================
 
-// Attach src from data-src (once), kicking off the download for this media only.
-// Works for both <video> and <img>. Skips elements hidden by CSS (e.g. the
-// "(our bg)" columns on narrow screens) so we never download what isn't shown.
+// Play a video at 2x.
+function playVideo(v) {
+  try { v.playbackRate = 2; } catch (e) {}
+  v.play().catch(() => {});
+}
+
+// Attach src from data-src (once). Skips hidden elements (e.g. our-bg columns).
 function loadMedia(el) {
   if (!el.dataset.src || el.getAttribute("src")) return;
   if (el.offsetParent === null) return; // display:none -> don't fetch
@@ -22,43 +25,74 @@ function loadMediaIn(el) {
   el.querySelectorAll("[data-src]").forEach(loadMedia);
 }
 
-// ---- Carousels (each manages its own slides independently) ----
+// ---- Carousels ----
 document.querySelectorAll(".carousel").forEach((carousel) => {
-  const slides = carousel.querySelector(".slides");
-  if (!slides) return;
+  const track = carousel.querySelector(".slides");
+  if (!track) return;
 
-  const slideEls = Array.from(slides.children);
-  const count = slideEls.length;
-  const counter = carousel.querySelector(".slide-counter");
-  let current = 0;
+  const reals = Array.from(track.children);
+  const N = reals.length;
+  if (N === 0) return;
 
-  const update = () => {
-    slides.style.transform = `translateX(${current * -100}%)`;
-    if (counter) counter.textContent = `${current + 1} / ${count}`;
+  // Clone the edges so the strip can wrap seamlessly in either direction.
+  const firstClone = reals[0].cloneNode(true);
+  const lastClone = reals[N - 1].cloneNode(true);
+  firstClone.classList.add("clone");
+  lastClone.classList.add("clone");
+  track.appendChild(firstClone);
+  track.insertBefore(lastClone, track.firstChild);
 
-    slideEls.forEach((slide, i) => {
-      if (i === current) {
-        loadMediaIn(slide); // load the visible slide's media (videos + imgs)
-      }
-      slide.querySelectorAll("video").forEach((v) => {
-        if (i === current) {
-          v.play().catch(() => {});
-        } else {
-          v.pause();
-        }
+  const slides = Array.from(track.children); // [lastClone, r0 .. r(N-1), firstClone]
+  let dom = 1; // index of the first real slide
+  let animating = false;
+
+  const place = (animate) => {
+    track.style.transition = animate ? "transform 0.45s ease-in-out" : "none";
+    track.style.transform = `translateX(${-dom * 100}%)`;
+  };
+
+  const refresh = () => {
+    slides.forEach((sl, i) => {
+      if (i === dom) loadMediaIn(sl);
+      sl.querySelectorAll("video").forEach((v) => {
+        if (i === dom) playVideo(v);
+        else v.pause();
       });
     });
-
-    // Prefetch the next slide so the swipe feels instant (but don't autoplay it).
-    const next = slideEls[(current + 1) % count];
-    if (next && next !== slideEls[current]) loadMediaIn(next);
+    // Prefetch neighbours so the swipe is instant.
+    if (slides[dom + 1]) loadMediaIn(slides[dom + 1]);
+    if (slides[dom - 1]) loadMediaIn(slides[dom - 1]);
   };
+
+  place(false);
+  void track.offsetWidth; // reflow
+  refresh();
 
   const go = (dir) => {
-    if (count === 0) return;
-    current = (current + dir + count) % count; // wrap-around
-    update();
+    if (animating) return;
+    animating = true;
+    dom += dir;
+    place(true);
+    refresh();
   };
+
+  track.addEventListener("transitionend", (e) => {
+    if (e.propertyName !== "transform") return;
+    animating = false;
+    if (dom === N + 1) {
+      // moved past the end onto the first-clone -> snap to the real first
+      dom = 1;
+      place(false);
+      void track.offsetWidth;
+      refresh();
+    } else if (dom === 0) {
+      // moved before the start onto the last-clone -> snap to the real last
+      dom = N;
+      place(false);
+      void track.offsetWidth;
+      refresh();
+    }
+  });
 
   carousel.querySelector(".prev-slide")?.addEventListener("click", () => go(-1));
   carousel.querySelector(".next-slide")?.addEventListener("click", () => go(1));
@@ -67,8 +101,7 @@ document.querySelectorAll(".carousel").forEach((carousel) => {
     if (e.key === "ArrowRight") go(1);
   });
 
-  // "Show all baselines" toggle: reveal the auto-hidden (our bg) columns, then
-  // load them in the current slide (they were skipped while display:none).
+  // "Show all baselines" toggle: reveal auto-hidden (our bg) columns, then load them.
   const ourbgToggle = carousel.querySelector(".ourbg-toggle");
   if (ourbgToggle) {
     ourbgToggle.addEventListener("click", () => {
@@ -76,11 +109,9 @@ document.querySelectorAll(".carousel").forEach((carousel) => {
       ourbgToggle.textContent = on
         ? "Hide extra baselines"
         : "Show all baselines (w/ our bg)";
-      update(); // current slide now includes the revealed columns -> load + play
+      refresh();
     });
   }
-
-  update();
 });
 
 // ---- Tabs (e.g. Applications): show one panel at a time ----
@@ -94,8 +125,8 @@ document.querySelectorAll(".tabs").forEach((tabs) => {
       const on = p.dataset.tab === id;
       p.classList.toggle("active", on);
       if (on) {
-        loadMediaIn(p); // panel is now visible -> load its media
-        p.querySelectorAll("video").forEach((v) => v.play().catch(() => {}));
+        loadMediaIn(p);
+        p.querySelectorAll("video").forEach(playVideo);
       } else {
         p.querySelectorAll("video").forEach((v) => v.pause());
       }
@@ -105,7 +136,7 @@ document.querySelectorAll(".tabs").forEach((tabs) => {
   btns.forEach((b) => b.addEventListener("click", () => activate(b.dataset.tab)));
 });
 
-// ---- Non-carousel media: load when scrolled into view ----
+// ---- Non-carousel media: load + play when scrolled into view ----
 const onScreenMedia = Array.from(
   document.querySelectorAll("[data-src]")
 ).filter((el) => !el.closest(".carousel"));
@@ -117,14 +148,13 @@ if ("IntersectionObserver" in window) {
         if (!entry.isIntersecting) return;
         const el = entry.target;
         loadMedia(el);
-        if (el.tagName === "VIDEO") el.play().catch(() => {});
-        obs.unobserve(el); // load once
+        if (el.tagName === "VIDEO") playVideo(el);
+        obs.unobserve(el);
       });
     },
-    { rootMargin: "200px 0px" } // start a little before it enters the viewport
+    { rootMargin: "200px 0px" }
   );
   onScreenMedia.forEach((el) => io.observe(el));
 } else {
-  // Old browsers: just load them.
   onScreenMedia.forEach(loadMedia);
 }
