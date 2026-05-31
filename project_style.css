@@ -206,7 +206,7 @@ body {
 
     .section-wrapper {
         display: block;       /* title centered on top, content full width */
-        margin-top: 60px;
+        margin-top: 90px;
     }
 
     .teaser-wrapper {
@@ -235,9 +235,9 @@ body {
 
     }    
 
-    .page-content {    
+    .page-content {
         padding-top: 30px;
-        padding-bottom: 0px;
+        padding-bottom: 40px;
         flex: 1;
     }
 
@@ -306,9 +306,9 @@ video {
 .links-row {
     display: flex;
     justify-content: center;
-    gap: 19px;
-    margin-top: 0.9em;
-    margin-bottom: 0.3em;
+    gap: 30px;
+    margin-top: 1.9em;
+    margin-bottom: 0.75em;
 }
 
 
@@ -707,7 +707,7 @@ pre {
     color: #464646;
     letter-spacing: 1px;
     text-transform: capitalize;
-    margin: 0 0 18px;
+    margin: 0 0 28px;
     padding: 0;
     font-family: NSRegular;
 }
@@ -719,8 +719,8 @@ pre {
    left/right shift between tinted and untinted sections.
    ============================================================ */
 .section-wrapper.tint {
-    padding: 30px 0 34px;
-    margin-top: 40px;
+    padding: 44px 0 50px;
+    margin-top: 60px;
     background: var(--band);
     box-shadow: 0 0 0 100vmax var(--band);
     clip-path: inset(0 -100vmax);   /* extend horizontally, clip top/bottom to the section */
@@ -732,7 +732,7 @@ pre {
 .section-wrapper.tint-apps     { --band: #fdf8f1; } /* very soft orange */
 
 @media screen and (max-width: 600px) {
-    .section-wrapper.tint { padding: 24px 0 26px; }
+    .section-wrapper.tint { padding: 36px 0 39px; }
 }
 
 /* ============================================================
