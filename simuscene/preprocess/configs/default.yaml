@@ -1,0 +1,18 @@
+# Default configuration for SAM3 automask pipeline
+
+# Required: path to scene directory containing images
+scene_dir: ???
+
+# Multi-GPU settings
+n_gpu: null
+cur_idx: 0
+
+# Optional: only detect phrases without segmentation
+only_phrase_detects: false
+
+# Single query mode: process each phrase independently
+# - true: Slower but potentially better quality. Each phrase gets the model's
+#         full attention without competition from other prompts in cross-attention.
+# - false (default): Faster batched inference. All phrases are processed together,
+#         which is more efficient but queries share attention in the decoder.
+single_query_mode: false

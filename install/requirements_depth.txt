@@ -1,0 +1,13 @@
+# env `simuscene-depth` (python 3.12): step 10 (MoGe-2 depth) and step 13 (empty-image depth + DINOv3 validity).
+# torch==2.7.1+cu128 / torchvision==0.22.1+cu128 are installed first by env_depth.sh.
+# DINOv3 code is vendored (third_party/dinov3, put on sys.path by simuscene/preprocess/dino_validity_mask.py).
+moge @ git+https://github.com/microsoft/MoGe.git@07444410f1e33f402353b99d6ccd26bd31e469e8
+numpy==2.3.5
+opencv-python==4.13.0.92
+pillow==12.0.0
+scipy==1.17.1
+scikit-learn==1.8.0
+safetensors==0.7.0
+huggingface_hub==1.7.1
+tqdm==4.67.3
+trimesh==4.11.3

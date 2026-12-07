@@ -1,0 +1,596 @@
+# Object Fitter Configuration
+# Optimize Object R|T|bbox-size for multi-view consistency
+
+# =============================================================================
+# Rendering Backend Configuration
+# =============================================================================
+rendering:
+  # Backend: "pytorch3d" or "nvdiffrast"
+  # - pytorch3d: Uses SoftSilhouetteShader, requires simuscene-sam3d env
+  # - nvdiffrast: Joint rendering with z-buffer occlusion, requires simuscene-sim env
+  backend: "nvdiffrast"
+
+# =============================================================================
+# Data Configuration
+# =============================================================================
+data:
+  # Scene directory (required, can be overridden via CLI)
+  scene_dir: null
+
+  # Mesh subdirectory under meshes/0/
+  mesh_subdir: "sam3d_prefiltered_sq_raw_zoom2"
+
+  # Maximum mean bbox size filter (meters)
+  max_mean_bbox: 1.5
+
+  # Subdirectory with auxiliary observation videos
+  video_source: "_gt_videos"
+
+  # NVS camera package names for downstream Pi3-compatible paths
+  nvs_camera_subdir: "pi3"
+  nvs_pose_source: "pi3"
+
+  # Use MoGe intrinsics instead of VGGT intrinsics
+  # MoGe intrinsics are from depths/{frame_idx}/depth.npz
+  use_moge_intrinsics: false
+
+  # Skip filter_ids.txt (load all objects even if listed in filter_ids.txt)
+  skip_filter_ids: true
+
+  # Image resize target (resize longer edge to this for rendering)
+  # Smaller values are faster but less accurate (512 recommended for 50+ objects)
+  render_size: 512
+
+# =============================================================================
+# Optimization Configuration
+# =============================================================================
+optimization:
+  # Total number of iterations
+  num_iterations: 1000
+
+  # Learning rates
+  lr:
+    rotation: 0.002
+    translation: 0.0035
+    scale: 0.005
+
+  # LR scheduler
+  scheduler:
+    type: "step"  # "cosine", "step", "none"
+    warmup_steps: 50
+    min_lr_ratio: 0.001
+    # Step scheduler config (only used if type="step")
+    decay_ratio: 0.4  # Multiply LR by this at each step
+    decay_steps: [300, 400, 600, 700, 800]
+
+  # Number of novel views to sample per iteration
+  n_novel_views_per_iter: 16
+
+  # Filter which subvids (view directions) to use for NVS loss
+  # If null or empty, use all available subvids
+  # Example: ["1", "2"] to only use subvids 1 and 2 for loss (but all for logging)
+  # nvs_allowed_subvids: null
+  nvs_allowed_subvids: ["left", "right", "top"]
+  # nvs_allowed_subvids: ["left"]
+
+  # Whether to optimize each component
+  optimize:
+    rotation: true
+    translation: true
+    scale: true
+
+  # Progressive rendering for one-by-one mode
+  # Only applies when --one-by-one is enabled
+  progressive:
+    # Only render already-optimized objects + current target (exclude not-yet-processed)
+    rendering: true
+    # Exclude GT regions of not-yet-processed objects from mask loss computation
+    loss_masking: true
+
+  # Random rotation perturbation search (one-by-one mode only)
+  # Periodically tries random rotations and keeps the best one to escape local minima
+  # Activated via --rot-perturb CLI flag
+  rotation_perturbation:
+    enabled: false
+    interval: 50        # Try perturbations every N iterations
+    n_trials: 200       # Number of random rotation trials per search
+    max_angle_deg: 7.5  # Max perturbation angle at start (decays linearly to min)
+    min_angle_deg: 1.0  # Min perturbation angle at end of optimization
+    start_fraction: 0.5 # Start perturbation after this fraction of total iterations
+    n_eval_views: 4     # Number of NVS cameras for evaluation (sampled once per search)
+    include_pcd_loss: true  # Include PCD depth loss in evaluation
+
+# =============================================================================
+# Loss Weights Configuration
+# =============================================================================
+loss:
+  # Input-view mask loss
+  mask_loss:
+    weight: 2.0
+    type: "bce"  # "bce", "dice", "iou"
+    # Normalize by object's GT mask area instead of full image
+    # This ensures small and large objects get equal gradient per pixel
+    normalize_by_object_area: true
+
+  # Novel-view mask loss
+  nvs_mask_loss:
+    weight: 1.0
+    type: "bce"
+    # Cosine view weighting: reduce loss weight for cameras farther from input view
+    # Weight goes from 1.0 (frame 0, nearest input) to weight_min (last frame, farthest)
+    cosine_view_weighting:
+      enabled: true
+      weight_min: 0.1
+
+  # Mask confidence weighting (uses SAM3 tracking logits and instance confidence)
+  # Weights mask loss by confidence: high logit regions get full weight,
+  # low logit (boundary) regions get reduced weight, multiplied by instance score
+  mask_confidence_weighting:
+    enabled: true
+    # Logit thresholds for weight mapping
+    # raw_soft_masks are unbounded logits (~-10 to +10), default threshold is 0.0
+    logit_low: 0.4     # Logits at/below this get weight_low
+    logit_high: 3.0    # Logits at/above this get weight_high (1.0)
+    weight_low: 0.5    # Weight for uncertain regions (near boundary)
+    weight_high: 1.0   # Weight for confident regions
+    # Whether to also multiply by per-frame instance confidence score
+    use_instance_confidence: true
+
+  # Regularization to initial RTs
+  regularization:
+    # Translation: annealed regularization (strong initially, weaken to allow fitting)
+    weight_translation_start: 0.2  # Strong regularization initially
+    weight_translation_end: 0.01   # Weak regularization after annealing
+    trans_anneal_iter: 100          # Iteration to start annealing
+    trans_anneal_duration: 450      # Iterations over which to anneal (linear decay)
+    # Use adjusted translation from depth/mask initialization as regularization target
+    # If false or no initialization was run, uses raw estimation
+    use_adjusted_translation: true
+
+    # Rotation: annealed regularization (strong initially, weaken to allow fitting)
+    # Higher weight keeps rotation closer to initial estimate
+    weight_rotation_start: 2.0   # Strong regularization initially
+    weight_rotation_end: 0.2     # Weak regularization after annealing
+    rot_anneal_iter: 400         # Iteration to start annealing
+    rot_anneal_duration: 400     # Iterations over which to anneal (400-800)
+
+    # Two-scale (Huber-like) rotation loss: gentle below threshold, steep above
+    # This allows small rotations (<30°) but strongly penalizes large rotations
+    rot_huber:
+      enabled: true
+      threshold_deg: 30.0        # Angle threshold in degrees
+      scale_below: 1.0           # Loss scale for angles below threshold (gentle)
+      scale_above: 10.0          # Loss scale multiplier above threshold (steep)
+
+    # Scale: strong initially, weaken after warmup to allow fitting
+    # Uses annealing: weight = weight_start until anneal_iter, then decays to weight_end
+    weight_scale_start: 10.0    # Strong regularization initially
+    weight_scale_end: 0.05     # Weak regularization after annealing
+    scale_anneal_iter: 200     # Iteration to start annealing
+    scale_anneal_duration: 400 # Iterations over which to anneal (linear decay)
+    # Use adjusted scale from initialization as regularization target
+    # If false, regularizes toward scale=1.0 (log_bbox_scale=0)
+    use_adjusted_scale: true
+
+    # Split scale regularization into mean and relative components
+    # Mean scale: controls overall size (allows uniform scaling)
+    # Relative scale: controls aspect ratios (preserves shape)
+    scale_split:
+      enabled: false
+      # Mean scale: gentle - similar level to translation (allows uniform scaling)
+      weight_mean_start: 5.0
+      weight_mean_end: 0.05
+      # Relative scale: strong (5x) - preserves aspect ratios
+      weight_relative_start: 5.0
+      weight_relative_end: 0.05
+      anneal_iter: 200
+      anneal_duration: 400
+
+  # Optional: fitting to novel-view RTs estimation
+  nvs_rt_fitting:
+    enabled: false
+    weight: 0.1
+
+  # PCD depth regularization loss (prevents "buried" objects)
+  # Lifts MoGe depth to 3D point cloud and pulls mesh vertices toward observed surface
+  pcd_depth:
+    enabled: true
+    weight: 3.0
+    # Loss type: "l1" or "l2"
+    type: "l1"
+    # Use input view depth (true) or sample from novel views (false)
+    use_input_view: true
+    # Number of novel views to sample if use_input_view is false
+    n_views: 1
+    # Robust statistics: trim outliers from distance distribution
+    trim_ratio: 0.1
+    # Only use center region of mask to avoid boundary artifacts
+    center_ratio: 0.9
+    # Max number of PCD points per object (random subsample if exceeded)
+    max_pcd_points: 5000
+    # Max number of mesh vertices to use per object (random subsample if exceeded)
+    max_mesh_verts: 2000
+    # Annealing: reduce PCD loss over time (depth estimation can be noisy)
+    # Disabled by default (weight_end == weight). Enable by setting weight_end < weight.
+    anneal_iter: 300        # Iteration to start annealing
+    anneal_duration: 500    # Iterations over which to anneal (300-800)
+    weight_end: 3.0         # Same as weight (no decay). Set lower to enable decay.
+    # Huber-like loss: gentle below threshold, steep above
+    huber_enabled: true
+    huber_threshold: 0.04   # 4cm threshold
+    huber_scale_above: 5.0  # Steeper penalty above threshold
+
+  # Gaussian blur for coarse-to-fine optimization (step-annealed)
+  # Precomputes blurred GT masks for each sigma level for speed
+  # During training, divides iterations evenly across sigma levels
+  gaussian_blur:
+    enabled: true
+    # Sigma steps: list of sigma values, evenly divided across training
+    # e.g., [30, 15, 5, 0] means:
+    #   0-25%: sigma=15 (coarse)
+    #   25-50%: sigma=10 (medium)
+    #   50-75%: sigma=5 (fine)
+    #   75-100%: sigma=0 (no blur, pixel-accurate)
+    sigma_steps: [15.0, 10.0, 5.0, 0.0]
+    # Adaptive blur disable: switch to pixel-accurate loss when coverage is high
+    # Coverage = (GT ∩ Rendered) / GT_area
+    # Different from IoU: doesn't penalize over-rendering, only measures GT coverage
+    adaptive_disable:
+      enabled: true
+      coverage_threshold: 0.8  # Use pixel-accurate loss when coverage > this
+
+  # Bbox projection loss (annealed)
+  # Compares GT mask bbox vs projected mesh vertex bbox
+  # Helps with coarse alignment early in training, but can't handle occlusion
+  bbox_projection:
+    enabled: false
+    # Starting weight (kept constant until anneal_iter)
+    weight_start: 0.15
+    # Ending weight after annealing completes
+    weight_end: 0.001
+    # Iteration to start annealing (keeps weight_start until this iter)
+    anneal_iter: 300
+    # Iterations over which to anneal (linear decay)
+    anneal_duration: 200
+    # Decouple gradients: center_loss -> translation only, size_loss -> scale only
+    # This provides cleaner learning signals for coarse alignment
+    decouple_gradients: true
+
+  # Contact loss (maintains physical contacts from physics simulation)
+  # Enabled via --contact-file CLI flag pointing to physics result JSON
+  # Uses normal-aligned loss: only penalizes movement along contact normal
+  # - Allows tangential sliding (book can slide on shelf)
+  # - Prevents separation AND penetration (both penalized)
+  # - Handles multi-modal contacts (book bottom + back have independent normals)
+  contact:
+    enabled: false  # Auto-enabled when --contact-file is provided
+    weight: 500.0   # Base weight for combined contact loss
+
+    # Ground contact: keep contacted vertices on ground plane
+    # Uses L2 loss: d² where d = signed distance to plane
+    ground_weight: 0.0   # 0 = ground contact term disabled
+
+    # Object-to-object contact: per-vertex normal-aligned loss
+    # Only penalizes movement along contact normal direction
+    object_weight: 1.0   # Weight multiplier for object-object contact loss
+
+    # Allow slight deviation before penalizing (in meters)
+    # Set to 0.0 for strict contact maintenance, or e.g., 0.005 (5mm) for some slack
+    margin: 0.005
+
+    # Asymmetric penetration penalty: multiplier for penetration vs separation (gap)
+    # 1.0 = symmetric (same penalty for gap and penetration)
+    # >1.0 = penalize penetration more heavily (physically impossible to interpenetrate)
+    penetration_weight: 25.0
+
+    # Annealing (optional - contact constraints may need to be strong throughout)
+    # Uncomment to enable annealing:
+    # anneal_iter: 500        # Iteration to start annealing
+    # anneal_duration: 300    # Iterations over which to anneal
+    # weight_end: 0.5         # Final weight after annealing
+
+# =============================================================================
+# Initialization Configuration (pre-optimization depth/mask alignment)
+# =============================================================================
+initialization:
+  # Enable depth/mask alignment before optimization
+  enabled: true
+
+  # Number of iterative alignment steps
+  n_iterations: 200
+
+  # Learning rate decay (exponential: lr = base_lr * decay_rate^iter)
+  decay_rate: 0.95
+
+  # Z adjustment step size (0-1, smaller = more conservative)
+  z_step_size: 0.2
+
+  # XY gradient descent learning rate
+  xy_lr: 0.003
+
+  # XY mask loss based adjustment (gradient-based)
+  # Can be slow and sometimes unstable, disabled by default
+  xy_mask_loss_enabled: true
+
+  # PCD nearest-distance step (helps escape local minima)
+  pcd_enabled: true
+  pcd_lr: 0.01
+
+  # Scale adjustment (Gemini objects only, triggered when translation converges)
+  # Scale LR is decayed together with translation LRs (per-object decay, resets when scale activates)
+  scale_enabled: true
+  scale_lr: 0.5
+  scale_min: 0.4
+  scale_max: 2.5
+  scale_convergence_threshold: 0.0001  # Scale delta threshold for convergence (log-scale units)
+
+  # Post-scale translation re-fitting (Gemini objects only)
+  # After scale converges, reset translation LR and fit translation again
+  # This helps re-align the object after scale changes
+  post_scale_transl_refit: true
+
+  # Robust statistics
+  trim_ratio: 0.1
+  center_ratio: 0.7
+
+  # Gaussian blur for GT masks (coarse-to-fine alignment)
+  blur_kernel_size: 10  # Kernel size in pixels (0 = no blur)
+
+  # Convergence detection (early stopping)
+  convergence_threshold: 0.001  # Mean offset threshold in meters (0.001 = 1mm)
+  convergence_patience: 5       # Require N consecutive iterations below threshold
+
+  # Save initialization result for reuse
+  save_result: true
+
+  # Load existing initialization if available (skip re-computing)
+  load_if_exists: true
+
+  # Generate detailed per-substep visualization (slow, disable for faster runs)
+  viz_detailed: false
+
+  # Initialization mode (can be overridden by --init-mode CLI flag):
+  # "default": Z depth + XY mask + PCD translation + scale
+  # "pcd_icp": PCD-based ICP (rotation + translation) + scale (no mask loss)
+  # "fdp": FoundationPose neural refiner (rotation + translation) + scale
+  init_mode: "default"
+
+  # ICP settings (only used when init_mode is "pcd_icp")
+  icp_n_inner_iters: 3        # Inner ICP iterations per outer step
+  icp_trim_ratio: 0.2         # Reject worst 20% of correspondences
+  icp_damping_start: 0.5      # Initial damping factor (0-1, 1=full ICP update)
+  icp_damping_end: 0.1        # Final damping factor after decay
+  icp_max_source_points: 1000 # Max mesh vertices for ICP
+  icp_max_target_points: 2000 # Max depth PCD points for ICP
+
+  # FDP settings (only used when init_mode is "fdp")
+  # fdp_code_dir: defaults to <repo>/third_party/FoundationPose
+  fdp_refine_iterations: 20       # Number of neural refiner iterations per object
+  fdp_scale_method: 'both'        # 'mask_area', 'depth_ratio', or 'both' (avg)
+  fdp_scale_refine_cycles: 2      # Total cycles of refine -> scale -> re-refine
+  # fdp_python_exe: defaults to the current interpreter (sys.executable)
+  fdp_gpu: 0                        # GPU index for FDP subprocess
+  fdp_mode: 'single'               # 'single' (default) or 'multiview'
+  fdp_strategy: 'average'          # MV fusion strategy: 'average', 'scorenet_best', 'iterative_best'
+  # V2 fusion settings (used with --fdp-mode multiview when any --fuse-* flag is set)
+  # fuse_method: 'legacy'          # 'legacy' | 'triangulate' | 'triangulate-joint'
+  # fuse_sync: 'iterative'         # 'iterative' (fuse every K iters) or 'oneshot' (side first, inject into input)
+  # fuse_relative: false            # anchor-based relative inter-object offsets
+  # fuse_axis: 'none'              # 'input-z' | 'per-view-xy' | 'none' (no axis-aware damping)
+  # fuse_damping: 0.8              # damping ratio for non-aligned axes (0=no damping, 1=full damping)
+  # fuse_iter_k: 1                 # refine iterations per fuse round (iterative mode)
+  rel_anchor_warmup_iters: 20       # Only for fuse_relative + fuse_method=triangulate + fuse_sync=iterative.
+                                     # Phase A: refine the anchor object independently in every view for this many
+                                     # SV iters BEFORE the relative-triangulate main loop. Phase B then freezes the
+                                     # per-view anchor and fuses only non-anchor objects. Set 0 to skip the warm-up.
+  triangulate_input_weight: 2.0     # Weighted-LSQ weight of the input view relative to each novel view in
+                                     # triangulate-based fusion. Default 2.0 = input view 2x more trusted than
+                                     # each novel view. Applies to oneshot + iterative, rel and non-rel.
+
+
+  # fdp-fit-gemini settings (only used when init_mode is "fdp-fit-gemini")
+  fdp_fit_gemini:
+    fdp_iterations_augment: 20       # FDP iters per rotation augmentation candidate
+    fdp_iterations_refine: 50        # FDP iters for final refinement (step 3)
+    candidate_selection_timing: "after_step1"  # "after_step1" or "after_full_pipeline"
+    eval_w_iou: 1.0                  # Weight for mask IoU in candidate scoring
+    eval_w_depth: 2.0                # Weight for normalized depth error in candidate scoring
+    mini_fit:
+      n_iterations: 50              # Number of gradient descent iterations
+      lr_rotation: 0.0002           # Very low - trust FDP rotation
+      lr_translation: 0.006
+      lr_scale: 0.015
+      w_mask: 1.0                   # Differentiable silhouette MSE loss weight
+      w_depth_pcd: 2.0              # PCD-based depth loss weight
+      w_depth_render: 1.5           # Per-pixel depth render loss weight
+      w_scale_reg: 0.5              # Scale regularization weight
+      scheduler_gamma: 0.5          # LR decay factor
+      scheduler_steps: [20, 40]     # When to decay LR
+
+# =============================================================================
+# FDP per-iteration pose selection and scale retry (on by default)
+# =============================================================================
+# When `pose_selection.enable` is true, main.py routes the FDP init path
+# through fdp_initialization_sel.py, which wraps `run_fdp_initialization`
+# and patches `_call_fdp_subprocess` for the duration of the call. Set it to
+# false with a --config yaml to use the last refiner iteration instead.
+fdp:
+  pose_selection:
+    enable: true           # Best-of-last-K pose selection via Chamfer distance
+    last_k: 10             # Consider the last K iters for selection
+    noise_rel: 0.02        # If std(last_k) < min(last_k) * noise_rel, fallback to last iter
+    min_valid: 200         # mask ∩ (depth > 0) pixels ≥ this to trust Chamfer
+    chamfer:
+      num_points: 2000     # PCD subsample size for bidirectional Chamfer
+      subsample: "random"  # "random" or "stride"
+  scale_adjust:
+    enable: true           # SV isotropic scale retry (bias-driven, Chamfer-judged)
+    mv_enable: true        # MV iterative-triangulate scale retry. Direction is chosen per-object
+                           # from pass-1 z_bias_history consistency (sign-majority + SNR gate);
+                           # noisy/oscillating trends skip the retry for that object.
+    factor_down: 0.95      # Used when rendered depth > input (mesh too large)
+    factor_up: 1.05        # Used when rendered depth < input (mesh too small)
+  # Pre-FDP rough alignment of (translation, isotropic scale) — R fixed.
+  # Useful when SAM3D meshes start with grossly wrong scale/position so that
+  # FDP's crop-based silhouette match cannot recover. Renders once at init
+  # to identify visible vertices, then runs ICP closed-form for ~10 iters.
+  # Asymmetric direction (target depth → mesh) — back-face / occluded
+  # vertices without input correspondence are penalty-free.
+  # Mutates obj_state.translation and obj_state.log_bbox_scale in place
+  # before the FDP init step.
+  initial_alignment:
+    enable: false              # OFF by default — opt-in via --enable-initial-alignment
+                                # (or YAML override). Recall+bi multistart provides safe
+                                # init refinement before FDP when enabled.
+    method: gd_multistart      # 'icp' / 'gd' / 'gd_multistart' (recommended).
+                                # gd_multistart tries N shrunk init scales, picks
+                                # the best by mask-IoU. Provides downward scale
+                                # pressure that single-direction asymmetric chamfer
+                                # lacks; the bidirectional term guards against over-shrink.
+    n_iter: 100                # per candidate for gd_multistart; total iter for icp/gd
+    target_subsample: 2000
+    # Asymmetric chamfer (target → mesh): mesh verts without target
+    # correspondence are penalty-free → robust to self-occlusion AND
+    # scene-level occlusion.
+    # ICP knobs:
+    scale_reg_alpha: 0.3       # log-scale convex weight on init: 0=pure ICP,
+                                # 1=scale frozen. Recommended 0.2–0.5.
+    trim_ratio: 0.0            # optional outlier rejection
+    # GD knobs:
+    scale_reg_lambda: 0.1      # Tikhonov weight on (log s − log s_init)²
+    gd_lr: 0.01                # Adam lr on translation
+    gd_scale_lr: null          # Adam lr on log_s (null → uses gd_lr)
+    # gd_multistart knobs:
+    multistart_factors: [1.0, 0.75, 0.5, 1.25]  # init_s × these as candidates
+    multistart_selection: combined              # 'recall' / 'iou' / 'bi_chamfer' / 'combined'
+                                                # combined = within-candidate-set min-max normalized
+                                                # 50:50 of coverage_norm + (1-bi_norm).
+    multistart_coverage_metric: recall          # 'recall' or 'iou' — which 2D coverage metric.
+                                                # recall = |rendered ∩ input ∩ valid| / |input ∩ valid|
+                                                # (under-cover guard only; over-grow handled by bi.)
+    multistart_iou_weight: 0.5                  # combined: weight on coverage-norm (rest = 1-this on bi-norm)
+    multistart_bi_w_t2m: 1.0                    # bi-chamfer: weight on target→mesh (primary)
+    multistart_bi_w_m2t: 0.2                    # bi-chamfer: weight on mesh→target (over-grow guard)
+    # Common:
+    rollback_if_worse: true    # if final asymmetric chamfer > initial, no-op
+    min_visible_verts: 100     # SKIP obj when too few front-facing mesh verts
+
+# =============================================================================
+# Collision Adjustment Configuration
+# =============================================================================
+collision:
+  # Enable CoM-based collision adjustment (post-optim step each iteration)
+  enabled: false
+
+  # Amount of push-away when collision detected
+  push_amount: 0.05
+
+  # Scale push amount by inverse of mean bbox size
+  scale_by_bbox: true
+
+  # Minimum distance between CoMs
+  min_com_distance: 0.05
+
+  # === Mesh-based collision (for one-by-one mode) ===
+  mesh_based_enabled: false    # Enable via --collision CLI flag
+  mesh_n_samples: 10000        # Number of points to sample from target mesh
+  mesh_push_amount: 0.025      # Translation push magnitude per collision
+  distance_threshold_k: 1.0    # Collision threshold = avg_edge_length * k
+  collision_check_interval: 10 # Check collision every N iterations
+  adjust_rotation: true        # Enable rotation adjustment from collision
+  max_rotation_angle: 0.26     # Max rotation angle cap (~15 degrees)
+  min_rotation_angle: 0.087    # Min rotation angle for single-octant case (~5 degrees)
+  rotation_scale_factor: 0.25  # Apply only 25% of computed rotation angle
+  rotation_lookback: 15        # Look back N iterations for direction determination
+
+  # === Isaac Sim (PhysX) collision settings ===
+  # Used when --use_isaac_collision flag is provided
+  # Isaac Sim provides physics-based collision detection with contact normals
+  isaac_start_iter: 400        # Start Isaac collision after this iteration (let NVS loss settle first)
+  isaac_check_interval: 50     # Check Isaac collision every N iterations (slower than mesh-based)
+  isaac_push_scale: 5.0        # Scale factor for PhysX translation displacement (used if no annealing)
+  isaac_max_translation: 0.5   # Max translation adjustment per step (meters)
+  isaac_max_rotation_deg: 10.0 # Max rotation adjustment per step (degrees)
+
+  # === Isaac push scale annealing ===
+  # Like other loss annealing, reduce collision adjustment strength over time
+  # Early iterations: allow big corrections; late iterations: fine-tuned
+  isaac_push_scale_start: 5.0       # Initial push scale
+  isaac_push_scale_end: 0.5         # Final push scale
+  isaac_push_anneal_iter: 300       # Start annealing at this iteration
+  isaac_push_anneal_duration: 500   # Anneal over this many iterations
+
+  # === Isaac gravity settings ===
+  # NOTE: Gravity causes false positives in per-iteration collision checks
+  # (even no-collision objects get displaced ~0.34mm/step from gravity alone).
+  # Keep disabled for pure collision detection; enable only for full physics settling.
+  isaac_gravity_enabled: false      # Disable gravity for collision detection (avoids false positives)
+  isaac_gravity_magnitude: 9.81     # Gravity strength (m/s²)
+  isaac_gravity_direction: null     # null = use plane normal, or [x, y, z] explicit direction
+  isaac_use_ground_plane: true      # Ground plane as static collider (works without gravity — pushes objects out if penetrating)
+
+  # === Isaac physics settings (stable layout) ===
+  # High damping + low restitution = quick settling, less bouncing
+  isaac_physics_dt: 0.008333        # Physics time step (1/120 = 120Hz)
+  isaac_linear_damping: 0.95        # Slows linear motion (higher = faster settle)
+  isaac_angular_damping: 0.95       # Slows rotation (higher = faster settle)
+  isaac_restitution: 0.02           # Bounciness (lower = less bounce)
+  isaac_static_friction: 0.7        # Floor grip
+  isaac_dynamic_friction: 0.5       # Sliding friction
+  isaac_contact_offset: 0.005       # Contact detection distance (5mm)
+  isaac_rest_offset: 0.002          # Rest contact offset (2mm)
+
+  # === Isaac adjustment step size ===
+  # Use a minimum step size if PhysX gives a small displacement
+  isaac_min_translation: 0.05       # Minimum 5cm if collision detected
+  isaac_physics_steps: 1            # Number of physics steps per check (try 3 for more rotation)
+
+  # === Isaac physics settings ===
+  isaac_physics_dt: 0.008333          # Physics time step (1/120 = 120Hz)
+
+  # === Debug visualization ===
+  # Save before/after frames for every collision adjustment (for debugging)
+  debug_collision_viz: false        # Enable collision debug visualization
+
+# =============================================================================
+# Logging Configuration
+# =============================================================================
+logging:
+  # Log render every N iterations
+  log_interval: 10
+
+  # Output directory (relative to scene_dir)
+  output_subdir: "post_fitting_meshes"
+
+  # Which views to render for logging
+  # Will use middle frame of each subvideo sequence
+  eval_views:
+    - "1"   # left
+    - "2"   # up
+    - "3"   # right/down (depends on data)
+
+  # Save intermediate checkpoints
+  save_checkpoints: true
+  checkpoint_interval: 100
+
+  # Video output settings
+  video:
+    fps: 10
+    codec: "libx264"
+
+  # 360-degree turntable comparison video (naive vs after-init vs after-fitting)
+  turntable:
+    enabled: true
+    n_frames: 120        # 4 seconds at 30fps
+    fps: 30
+    elevation_deg: 20.0  # Camera elevation above horizon
+
+# =============================================================================
+# Resume Configuration
+# =============================================================================
+resume:
+  # Enable resuming from previous optimization
+  enabled: false
+
+  # Path to resume from (if null, uses latest in output_subdir)
+  checkpoint_path: null
